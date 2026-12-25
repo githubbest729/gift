@@ -197,6 +197,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .gift.shake .float{animation:shake .5s ease-in-out}
 .gift.open .lid{animation:lidOpen 1.5s cubic-bezier(.3,.7,.25,1) forwards}
 .gift.open .burst{animation:burst 2s ease-out forwards}
+.gift.closing .lid{animation:lidClose .8s cubic-bezier(.5,0,.3,1) forwards}
 body.revealed .gift{top:74%;transform:translate(-50%,-50%) scale(.68)}
 
 /* ---------- Text ---------- */
@@ -228,15 +229,21 @@ h1{
   animation:twinkle 1.8s ease-in-out infinite;opacity:0;
 }
 
-/* ---------- Mute ---------- */
-#mute{
-  position:fixed;z-index:10;
+/* ---------- Controls ---------- */
+#controls{
+  position:fixed;z-index:10;display:flex;gap:8px;opacity:.75;transition:opacity .3s;
   top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
-  width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:21px;
-  border:1px solid rgba(247,215,116,.6);background:rgba(10,18,42,.65);color:#fff;
 }
-#mute:hover{background:rgba(40,60,110,.85)}
-#mute:focus-visible{outline:3px solid #f7d774;outline-offset:2px}
+#controls:hover,#controls:focus-within{opacity:1}
+#controls button{
+  width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px;color:#fff;
+  border:1px solid rgba(247,215,116,.55);background:rgba(10,18,42,.65);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:background .2s,transform .15s;
+}
+#controls button:hover{background:rgba(40,60,110,.9);transform:scale(1.08)}
+#controls button:active{transform:scale(.95)}
+#controls button:focus-visible{outline:3px solid #f7d774;outline-offset:2px}
 
 /* ---------- Animations ---------- */
 @keyframes float{50%{transform:translateY(-9px)}}
@@ -256,6 +263,14 @@ h1{
   100%{transform:
     translate3d(calc(var(--s) * .34),calc(var(--h) / -2 - var(--s) * .58),calc(var(--s) * -.2))
     rotateZ(20deg) rotateX(14deg) rotateY(35deg)}
+}
+@keyframes lidClose{
+  from{transform:
+    translate3d(calc(var(--s) * .34),calc(var(--h) / -2 - var(--s) * .58),calc(var(--s) * -.2))
+    rotateZ(20deg) rotateX(14deg) rotateY(35deg)}
+  to{transform:
+    translate3d(0,calc(var(--h) / -2 + var(--lh) * .3),0)
+    rotateZ(0deg) rotateX(0deg) rotateY(0deg)}
 }
 @keyframes burst{
   25%{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -327,7 +342,10 @@ h1{
 
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<button id="mute" type="button" aria-label="Mute sound" aria-pressed="false">🔊</button>
+<div id="controls">
+  <button id="mute" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute">🔊</button>
+  <button id="restart" type="button" aria-label="Restart" title="Start over">↺</button>
+</div>
 
 <!-- File names contain spaces, so they are written as %20 -->
 <audio id="bgm" src="Christmas%20Magic.mp3" loop preload="auto"></audio>
@@ -344,6 +362,8 @@ h1{
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let opened = false, muted = false, musicLive = false;
+  let timers = [], fader;
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
   /* ----- audio ----- */
   const play = el => el.play().catch(err => console.warn('Audio:', el.src, err.message));
@@ -351,24 +371,25 @@ h1{
   function startSounds() {
     sfx.volume = 0.9;
     sfx.muted = muted;
+    sfx.currentTime = 0;
     play(sfx);
     // Start the music silently inside the click so phones allow it later
     bgm.volume = BGM_VOLUME;
-    bgm.muted = true;
-    play(bgm);
+    if (!musicLive) { bgm.muted = true; play(bgm); }
   }
 
   function startMusic() {
+    if (!musicLive) bgm.currentTime = 0;   // already playing: don't restart the song
     musicLive = true;
-    bgm.currentTime = 0;
     bgm.muted = muted;
     if (bgm.paused) play(bgm);
   }
 
   function fadeOutSfx() {
-    const step = setInterval(() => {
+    clearInterval(fader);
+    fader = setInterval(() => {
       if (sfx.volume > 0.06) sfx.volume -= 0.05;
-      else { sfx.pause(); clearInterval(step); }
+      else { sfx.pause(); clearInterval(fader); }
     }, 100);
   }
 
@@ -383,28 +404,74 @@ h1{
   });
 
   /* ----- opening ----- */
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    clearInterval(fader);
+  }
+
   function openGift() {
-    if (opened) return;
+    if (opened || gift.classList.contains('closing')) return;
+    clearTimers();
     opened = true;
     startSounds();
-    setTimeout(fadeOutSfx, SFX_SECONDS * 1000);
+    later(fadeOutSfx, SFX_SECONDS * 1000);
 
+    gift.classList.remove('shake');
     gift.classList.add('busy', 'shake');
-    gift.setAttribute('aria-disabled', 'true');
+    gift.setAttribute('aria-label', 'Close the gift');
     hint.style.animation = 'none';
     hint.style.opacity = 0;
 
-    setTimeout(() => {
+    later(() => {
       gift.classList.remove('shake');
       gift.classList.add('open');
-      setTimeout(confetti, 200);
+      later(confetti, 200);
     }, 500);
 
-    setTimeout(() => {
+    later(() => {
       document.body.classList.add('revealed');
       showMessage();
       startMusic();
     }, 2000);
+  }
+
+  function closeGift() {
+    if (!opened) return;
+    const lidWasUp = gift.classList.contains('open');
+    clearTimers();
+    opened = false;
+    sfx.pause();
+    if (!musicLive) bgm.pause();          // closed before the music had begun
+    bits.length = 0;
+    document.body.classList.remove('revealed');
+    message.classList.remove('show');
+    gift.classList.remove('open', 'shake');
+    if (lidWasUp) gift.classList.add('closing');
+
+    later(() => {
+      gift.classList.remove('closing', 'busy');
+      gift.setAttribute('aria-label', 'Open your Christmas gift');
+      message.innerHTML = '';
+      hint.style.opacity = 1;
+      hint.style.animation = '';
+    }, lidWasUp ? 800 : 0);
+  }
+
+  // A click on the gift opens it; once the message is showing, a click closes it
+  function toggleGift() {
+    if (!opened) openGift();
+    else if (document.body.classList.contains('revealed')) closeGift();
+  }
+
+  function restart() {
+    const wait = gift.classList.contains('open') ? 900 : 50;
+    closeGift();
+    later(() => {
+      if (opened) return;
+      gift.classList.add('shake');
+      later(() => gift.classList.remove('shake'), 500);
+    }, wait);
   }
 
   function showMessage() {
@@ -425,12 +492,14 @@ h1{
     message.classList.add('show');
   }
 
-  gift.addEventListener('click', openGift);
+  gift.addEventListener('click', toggleGift);
+  $('restart').addEventListener('click', restart);
   document.addEventListener('keydown', e => {
-    if (e.target === muteBtn) return;          // let the button do its own job
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Escape') return closeGift();
+    if (e.target.closest('#controls')) return;   // let the buttons do their own job
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
       e.preventDefault();
-      openGift();
+      toggleGift();
     }
   });
 
