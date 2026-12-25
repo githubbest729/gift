@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas 🎁</title>
+<meta name="description" content="Open your special Christmas gift">
+<meta name="theme-color" content="#0b1530">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Merry Christmas 🎁">
+<meta property="og:description" content="Open your special Christmas gift">
+<meta property="og:url" content="https://githubbest729.github.io/gift/">
+<meta property="og:image" content="https://githubbest729.github.io/gift/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Merry Christmas 🎁">
+<meta name="twitter:description" content="Open your special Christmas gift">
+<meta name="twitter:image" content="https://githubbest729.github.io/gift/og-image.png">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+
+<style>
+:root{
+  --s: min(52vw, 30vh, 260px);      /* box width: everything scales from this */
+  --h: calc(var(--s) * .78);        /* box height */
+  --L: calc(var(--s) * 1.1);        /* lid width */
+  --lh: calc(var(--s) * .2);        /* lid height */
+  --gold: linear-gradient(90deg,#8a5a12,#f7d774 28%,#fff4c2 48%,#d9a62e 70%,#8a5a12);
+  --gold-x: linear-gradient(180deg,#8a5a12,#f7d774 28%,#fff4c2 48%,#d9a62e 70%,#8a5a12);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden}
+body{
+  font-family:Georgia,"Times New Roman",serif;
+  color:#fff8e7;
+  background:radial-gradient(ellipse at 50% 45%,#27406f 0%,#111f43 48%,#060b1c 100%);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.ground{
+  position:fixed;left:-20%;right:-20%;bottom:-16vh;height:38vh;border-radius:50% 50% 0 0;
+  background:radial-gradient(ellipse at 50% 0%,#ffffff 0%,#cfdcf2 35%,#7e93bd 100%);
+  opacity:.9;filter:blur(1px);
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{z-index:5}
+
+/* ---------- Gift ---------- */
+.gift{
+  position:absolute;left:50%;top:54%;z-index:2;
+  width:calc(var(--s) * 1.7);height:calc(var(--s) * 1.7);
+  transform:translate(-50%,-50%);
+  perspective:1100px;perspective-origin:50% 40%;
+  cursor:pointer;outline:none;
+  transition:top 1.2s cubic-bezier(.6,0,.2,1),transform 1.2s cubic-bezier(.6,0,.2,1);
+}
+.gift:focus-visible{outline:2px dashed #f7d774;outline-offset:4px;border-radius:24px}
+.glow,.shadow,.burst{position:absolute;left:50%;border-radius:50%;pointer-events:none}
+.glow{
+  top:55%;width:150%;height:130%;transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,rgba(255,190,90,.42),rgba(255,140,60,.14) 55%,transparent);
+  animation:pulse 3.5s ease-in-out infinite;
+}
+.shadow{
+  top:calc(var(--s) * 1.42);width:calc(var(--s) * 1.5);height:calc(var(--s) * .38);
+  transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,rgba(8,14,40,.75),transparent);
+  animation:shadowFloat 3.6s ease-in-out infinite;
+}
+.float,.scene,.body,.lid,.bow{
+  position:absolute;width:0;height:0;transform-style:preserve-3d;
+}
+.float{left:50%;top:58%;animation:float 3.6s ease-in-out infinite;transition:scale .35s}
+.scene{transform:rotateX(-22deg) rotateY(-32deg);transition:transform .6s}
+
+.f{
+  position:absolute;left:0;top:0;width:var(--w);height:var(--ht);
+  margin-left:calc(var(--w) / -2);margin-top:calc(var(--ht) / -2);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+
+/* wrapping paper */
+.paper{
+  --shade:0;
+  background:
+    linear-gradient(rgba(0,0,0,var(--shade)),rgba(0,0,0,var(--shade))),
+    linear-gradient(115deg,transparent 20%,rgba(255,255,255,.2) 38%,transparent 55%),
+    radial-gradient(circle,rgba(255,215,120,.55) 0 1.6px,transparent 2.4px) 0 0/26px 26px,
+    radial-gradient(circle,rgba(255,255,255,.25) 0 1px,transparent 1.8px) 13px 13px/26px 26px,
+    linear-gradient(160deg,var(--c1),var(--c2));
+  box-shadow:inset 0 0 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,220,150,.18);
+  overflow:hidden;
+}
+.body .paper{--c1:#c3122b;--c2:#6d0314}
+.lid .paper{--c1:#16804a;--c2:#063d24}
+
+/* gold ribbon stripe */
+.paper::before{
+  content:"";position:absolute;top:0;bottom:0;left:41%;width:18%;
+  background:var(--gold);box-shadow:0 0 8px rgba(0,0,0,.45);
+}
+/* travelling shine */
+.paper::after{
+  content:"";position:absolute;inset:-20% auto -20% -60%;width:35%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:skewX(-18deg);opacity:0;
+}
+.gift:not(.busy):hover .paper::after,
+.gift:not(.busy):focus-visible .paper::after{animation:shine 1.3s ease-in-out infinite}
+.gift:not(.busy):hover .float{scale:1.05}
+.gift:not(.busy):hover .scene{transform:rotateX(-20deg) rotateY(-39deg)}
+
+/* box body */
+.body .f{--w:var(--s);--ht:var(--h)}
+.body .front {transform:translateZ(calc(var(--s) / 2))}
+.body .back  {transform:rotateY(180deg) translateZ(calc(var(--s) / 2));--shade:.3}
+.body .right {transform:rotateY(90deg) translateZ(calc(var(--s) / 2));--shade:.28}
+.body .left  {transform:rotateY(-90deg) translateZ(calc(var(--s) / 2));--shade:.15}
+.inside{background:linear-gradient(0deg,#ffd873 0%,#a8461c 45%,#3a0710 100%);border-top:4px solid #f7d774;box-shadow:inset 0 0 14px rgba(40,0,0,.8)}
+.body .i4{filter:brightness(.6)}
+.body .i1{transform:translateZ(calc(var(--s) / 2 - 2px)) rotateY(180deg)}
+.body .i2{transform:rotateY(180deg) translateZ(calc(var(--s) / 2 - 2px)) rotateY(180deg)}
+.body .i3{transform:rotateY(90deg) translateZ(calc(var(--s) / 2 - 2px)) rotateY(180deg)}
+.body .i4{transform:rotateY(-90deg) translateZ(calc(var(--s) / 2 - 2px)) rotateY(180deg)}
+.body .floor{
+  --ht:var(--s);
+  transform:rotateX(90deg) translateZ(calc(var(--h) / -2 + 2px));
+  background:radial-gradient(circle,#fffbe0,#ffc84a 40%,#8a2c12);
+}
+
+/* lid */
+.lid{transform:translate3d(0,calc(var(--h) / -2 + var(--lh) * .3),0)}
+.lid .side{--w:var(--L);--ht:var(--lh)}
+.lid .front {transform:translateZ(calc(var(--L) / 2))}
+.lid .back  {transform:rotateY(180deg) translateZ(calc(var(--L) / 2));--shade:.3}
+.lid .right {transform:rotateY(90deg) translateZ(calc(var(--L) / 2));--shade:.28}
+.lid .left  {transform:rotateY(-90deg) translateZ(calc(var(--L) / 2));--shade:.15}
+.lid .top{--w:var(--L);--ht:var(--L);transform:rotateX(90deg) translateZ(calc(var(--lh) / 2))}
+.lid .top::before{
+  inset:0;left:0;width:auto;
+  background:
+    linear-gradient(90deg,transparent 41%,#8a5a12 41%,#f7d774 46%,#fff4c2 50%,#d9a62e 55%,#8a5a12 59%,transparent 59%),
+    linear-gradient(180deg,transparent 41%,#8a5a12 41%,#f7d774 46%,#fff4c2 50%,#d9a62e 55%,#8a5a12 59%,transparent 59%);
+  box-shadow:none;
+}
+.lid .under{
+  --w:var(--L);--ht:var(--L);
+  transform:rotateX(-90deg) translateZ(calc(var(--lh) / -2 + 2px));
+  background:radial-gradient(circle,#8d3a1c,#2b060c);
+}
+
+/* bow */
+.bow{transform:translateY(calc(var(--lh) / -2 - 2px))}
+.loop{
+  position:absolute;left:0;bottom:0;
+  width:calc(var(--s) * .36);height:calc(var(--s) * .23);
+  transform-origin:0 100%;
+  transform:rotateY(var(--a)) rotateZ(var(--z));
+  border:calc(var(--s) * .048) solid;
+  border-color:#ffeaa0 #d9a62e #a97416 #f7d774;
+  border-radius:12% 70% 55% 45% / 20% 75% 55% 60%;
+  background:rgba(138,90,18,.28);
+  box-shadow:inset 0 0 8px rgba(90,50,0,.8),0 0 5px rgba(255,220,120,.35);
+}
+.loop.small{width:calc(var(--s) * .24);height:calc(var(--s) * .2)}
+.tail{
+  position:absolute;left:0;top:0;
+  width:calc(var(--s) * .46);height:calc(var(--s) * .13);
+  margin-top:calc(var(--s) * -.065);
+  transform-origin:0 50%;
+  transform:rotateX(90deg) rotateZ(var(--a)) translateZ(1px);
+  background:var(--gold-x);
+  clip-path:polygon(0 15%,100% 0,78% 50%,100% 100%,0 85%);
+}
+.knot{
+  position:absolute;width:calc(var(--s) * .14);height:calc(var(--s) * .12);
+  left:calc(var(--s) * -.07);top:calc(var(--s) * -.11);
+  border-radius:45%;
+  background:radial-gradient(circle at 35% 30%,#fff8d0,#e8b93c 45%,#86560f);
+  transform:rotateY(32deg) rotateX(22deg) translateZ(calc(var(--s) * .03));
+}
+
+.burst{
+  top:42%;width:120%;height:120%;opacity:0;transform:translate(-50%,-50%) scale(.2);
+  background:radial-gradient(closest-side,rgba(255,250,215,.95),rgba(255,200,80,.45) 35%,transparent 75%);
+  mix-blend-mode:screen;
+}
+
+/* ---------- Opening states ---------- */
+.gift.busy{cursor:default}
+.gift.busy .float{animation:none}
+.gift.shake .float{animation:shake .5s ease-in-out}
+.gift.open .lid{animation:lidOpen 1.5s cubic-bezier(.3,.7,.25,1) forwards}
+.gift.open .burst{animation:burst 2s ease-out forwards}
+body.revealed .gift{top:74%;transform:translate(-50%,-50%) scale(.68)}
+
+/* ---------- Text ---------- */
+.hint{
+  position:fixed;left:0;right:0;bottom:calc(7vh + env(safe-area-inset-bottom));z-index:3;
+  text-align:center;font-size:clamp(1.05rem,4.5vw,1.5rem);font-style:italic;
+  color:#15244a;text-shadow:0 1px 8px #fff,0 0 3px #fff;pointer-events:none;
+  animation:breathe 2s ease-in-out infinite;transition:opacity .4s;
+}
+.message{
+  position:fixed;left:0;right:0;top:9vh;z-index:4;padding:0 16px;
+  text-align:center;pointer-events:none;
+  opacity:0;transform:translateY(30px) scale(.85);
+  transition:opacity 1.2s ease,transform 1.4s cubic-bezier(.2,1.4,.4,1);
+}
+.message.show{opacity:1;transform:none}
+.title-wrap{position:relative;display:inline-block;animation:glow 2.4s ease-in-out infinite}
+h1{
+  font-size:min(13vw,12vh,6rem);font-weight:700;font-style:italic;line-height:1.15;
+  padding:0 .15em;
+  background:linear-gradient(100deg,#c8912a 0%,#ffe9a3 25%,#fffdf0 40%,#f1c75b 60%,#c8912a 80%,#ffe9a3 100%);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 5s linear infinite;
+}
+.message p{margin-top:.6em;font-size:min(4.4vw,2.6vh,1.3rem);letter-spacing:.04em;text-shadow:0 2px 10px #000}
+.spark{
+  position:absolute;color:#fff7c9;text-shadow:0 0 10px #ffd45c;
+  animation:twinkle 1.8s ease-in-out infinite;opacity:0;
+}
+
+/* ---------- Mute ---------- */
+#mute{
+  position:fixed;z-index:10;
+  top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
+  width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:21px;
+  border:1px solid rgba(247,215,116,.6);background:rgba(10,18,42,.65);color:#fff;
+}
+#mute:hover{background:rgba(40,60,110,.85)}
+#mute:focus-visible{outline:3px solid #f7d774;outline-offset:2px}
+
+/* ---------- Animations ---------- */
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes shadowFloat{50%{transform:translate(-50%,-50%) scale(.92);opacity:.75}}
+@keyframes pulse{50%{opacity:.65}}
+@keyframes breathe{50%{transform:translateY(-4px)}}
+@keyframes shine{from{left:-60%;opacity:1}to{left:150%;opacity:1}}
+@keyframes shake{
+  20%{transform:translateX(-8px) rotate(-3deg)}
+  40%{transform:translateX(8px) rotate(3deg)}
+  60%{transform:translateX(-6px) rotate(-2deg)}
+  80%{transform:translateX(5px) rotate(2deg)}
+}
+@keyframes lidOpen{
+  0%{transform:translate3d(0,calc(var(--h) / -2 + var(--lh) * .3),0)}
+  12%{transform:translate3d(0,calc(var(--h) / -2 + var(--lh) * .45),0)}
+  100%{transform:
+    translate3d(calc(var(--s) * .34),calc(var(--h) / -2 - var(--s) * .58),calc(var(--s) * -.2))
+    rotateZ(20deg) rotateX(14deg) rotateY(35deg)}
+}
+@keyframes burst{
+  25%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:.4;transform:translate(-50%,-50%) scale(.85)}
+}
+@keyframes glow{
+  0%,100%{filter:drop-shadow(0 0 8px rgba(255,200,80,.5))}
+  50%{filter:drop-shadow(0 0 22px rgba(255,210,100,.95))}
+}
+@keyframes shimmer{to{background-position:-220% 0}}
+@keyframes twinkle{
+  0%,100%{opacity:0;transform:scale(.3) rotate(0)}
+  50%{opacity:1;transform:scale(1.15) rotate(90deg)}
+}
+@media (prefers-reduced-motion:reduce){
+  .float,.shadow,.glow,.hint,h1,.title-wrap{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div class="ground"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="gift" id="gift" role="button" tabindex="0" aria-label="Open your Christmas gift">
+  <div class="glow"></div>
+  <div class="shadow"></div>
+  <div class="float">
+    <div class="scene">
+      <div class="body">
+        <div class="f paper front"></div>
+        <div class="f paper back"></div>
+        <div class="f paper right"></div>
+        <div class="f paper left"></div>
+        <div class="f inside i1"></div>
+        <div class="f inside i2"></div>
+        <div class="f inside i3"></div>
+        <div class="f inside i4"></div>
+        <div class="f floor"></div>
+      </div>
+      <div class="lid">
+        <div class="f paper side front"></div>
+        <div class="f paper side back"></div>
+        <div class="f paper side right"></div>
+        <div class="f paper side left"></div>
+        <div class="f paper top"></div>
+        <div class="f under"></div>
+        <div class="bow">
+          <div class="tail" style="--a:55deg"></div>
+          <div class="tail" style="--a:125deg"></div>
+          <div class="loop" style="--a:0deg;--z:-14deg"></div>
+          <div class="loop" style="--a:180deg;--z:-14deg"></div>
+          <div class="loop" style="--a:75deg;--z:-18deg"></div>
+          <div class="loop" style="--a:255deg;--z:-18deg"></div>
+          <div class="loop small" style="--a:35deg;--z:-48deg"></div>
+          <div class="loop small" style="--a:145deg;--z:-48deg"></div>
+          <div class="loop small" style="--a:290deg;--z:-48deg"></div>
+          <div class="knot"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="burst"></div>
+</div>
+
+<div class="hint" id="hint">Click the gift to open</div>
+
+<div class="message" id="message" aria-live="polite"></div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<button id="mute" type="button" aria-label="Mute sound" aria-pressed="false">🔊</button>
+
+<!-- File names contain spaces, so they are written as %20 -->
+<audio id="bgm" src="Christmas%20Magic.mp3" loop preload="auto"></audio>
+<audio id="sfx" src="Christmas%20Magic%202.mp3" preload="auto"></audio>
+
+<script>
+(() => {
+  const BGM_VOLUME = 0.35;
+  const SFX_SECONDS = 5;   // the opening sound fades out after this long
+
+  const $ = id => document.getElementById(id);
+  const gift = $('gift'), hint = $('hint'), message = $('message');
+  const muteBtn = $('mute'), bgm = $('bgm'), sfx = $('sfx');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let opened = false, muted = false, musicLive = false;
+
+  /* ----- audio ----- */
+  const play = el => el.play().catch(err => console.warn('Audio:', el.src, err.message));
+
+  function startSounds() {
+    sfx.volume = 0.9;
+    sfx.muted = muted;
+    play(sfx);
+    // Start the music silently inside the click so phones allow it later
+    bgm.volume = BGM_VOLUME;
+    bgm.muted = true;
+    play(bgm);
+  }
+
+  function startMusic() {
+    musicLive = true;
+    bgm.currentTime = 0;
+    bgm.muted = muted;
+    if (bgm.paused) play(bgm);
+  }
+
+  function fadeOutSfx() {
+    const step = setInterval(() => {
+      if (sfx.volume > 0.06) sfx.volume -= 0.05;
+      else { sfx.pause(); clearInterval(step); }
+    }, 100);
+  }
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    sfx.muted = muted;
+    bgm.muted = muted || !musicLive;
+    if (!muted && musicLive && bgm.paused) play(bgm);
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', muted);
+    muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+  });
+
+  /* ----- opening ----- */
+  function openGift() {
+    if (opened) return;
+    opened = true;
+    startSounds();
+    setTimeout(fadeOutSfx, SFX_SECONDS * 1000);
+
+    gift.classList.add('busy', 'shake');
+    gift.setAttribute('aria-disabled', 'true');
+    hint.style.animation = 'none';
+    hint.style.opacity = 0;
+
+    setTimeout(() => {
+      gift.classList.remove('shake');
+      gift.classList.add('open');
+      setTimeout(confetti, 200);
+    }, 500);
+
+    setTimeout(() => {
+      document.body.classList.add('revealed');
+      showMessage();
+      startMusic();
+    }, 2000);
+  }
+
+  function showMessage() {
+    message.innerHTML =
+      '<div class="title-wrap"><h1>Merry Christmas</h1></div>' +
+      '<p>May your day be filled with warmth, joy and love ❤</p>';
+    const wrap = message.querySelector('.title-wrap');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'spark';
+      s.textContent = '✦';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = (Math.random() * 130 - 20) + '%';
+      s.style.fontSize = (10 + Math.random() * 16) + 'px';
+      s.style.animationDelay = Math.random() * 1.8 + 's';
+      wrap.appendChild(s);
+    }
+    message.classList.add('show');
+  }
+
+  gift.addEventListener('click', openGift);
+  document.addEventListener('keydown', e => {
+    if (e.target === muteBtn) return;          // let the button do its own job
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openGift();
+    }
+  });
+
+  /* ----- snow and confetti ----- */
+  const snowC = $('snow'), fxC = $('fx');
+  const snowX = snowC.getContext('2d'), fxX = fxC.getContext('2d');
+  let W, H, flakes = [], bits = [], last = performance.now();
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    for (const [c, x] of [[snowC, snowX], [fxC, fxX]]) {
+      c.width = W * dpr; c.height = H * dpr;
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const count = Math.min(200, Math.round(W * H / 6500)) * (reduced ? .3 : 1);
+    flakes = Array.from({ length: Math.round(count) }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: .8 + Math.random() * 2.8, v: 18 + Math.random() * 40,
+      p: Math.random() * 6.28, a: .35 + Math.random() * .6
+    }));
+  }
+
+  function confetti() {
+    if (reduced) return;
+    const box = gift.getBoundingClientRect();
+    const x = box.left + box.width / 2, y = box.top + box.height * .42;
+    const colors = ['#ffd86b', '#e8213c', '#1fae66', '#ffffff', '#ffb347'];
+    for (let i = 0; i < 180; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - .5) * 2.1;
+      const speed = 220 + Math.random() * 520;
+      bits.push({
+        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        size: 4 + Math.random() * 7, rot: Math.random() * 6.28,
+        spin: (Math.random() - .5) * 12, life: 2.2 + Math.random() * 1.8,
+        color: colors[i % colors.length], star: i % 4 === 0
+      });
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, .05);
+    last = now;
+
+    snowX.clearRect(0, 0, W, H);
+    snowX.fillStyle = '#fff';
+    for (const f of flakes) {
+      f.y += f.v * dt; f.p += dt;
+      f.x += Math.sin(f.p) * 12 * dt;
+      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+      snowX.globalAlpha = f.a;
+      snowX.beginPath();
+      snowX.arc(f.x, f.y, f.r, 0, 6.29);
+      snowX.fill();
+    }
+
+    fxX.clearRect(0, 0, W, H);
+    bits = bits.filter(b => (b.life -= dt) > 0 && b.y < H + 20);
+    for (const b of bits) {
+      b.vx *= Math.pow(.25, dt);
+      b.vy = b.vy * Math.pow(.25, dt) + 380 * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt;
+      fxX.save();
+      fxX.globalAlpha = Math.min(1, b.life);
+      fxX.translate(b.x, b.y);
+      fxX.rotate(b.rot);
+      fxX.fillStyle = b.color;
+      if (b.star) {
+        const r = b.size;
+        fxX.beginPath();
+        fxX.moveTo(0, -r);
+        fxX.quadraticCurveTo(0, 0, r, 0);
+        fxX.quadraticCurveTo(0, 0, 0, r);
+        fxX.quadraticCurveTo(0, 0, -r, 0);
+        fxX.quadraticCurveTo(0, 0, 0, -r);
+        fxX.fill();
+      } else {
+        fxX.scale(1, Math.abs(Math.sin(b.rot * 2)) + .15);
+        fxX.fillRect(-b.size / 2, -b.size / 3, b.size, b.size * .66);
+      }
+      fxX.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
