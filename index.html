@@ -62,7 +62,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .gift:focus-visible{outline:2px dashed #f7d774;outline-offset:4px;border-radius:24px}
 .glow,.shadow,.burst{position:absolute;left:50%;border-radius:50%;pointer-events:none}
 .glow{
-  top:55%;width:150%;height:130%;transform:translate(-50%,-50%);
+  top:55%;width:min(150%,100vw);height:130%;   /* never wider than a phone screen */
+  transform:translate(-50%,-50%);
   background:radial-gradient(closest-side,rgba(255,190,90,.42),rgba(255,140,60,.14) 55%,transparent);
   animation:pulse 3.5s ease-in-out infinite;
 }
@@ -113,6 +114,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .gift:not(.busy):hover .paper::after,
 .gift:not(.busy):focus-visible .paper::after{animation:shine 1.3s ease-in-out infinite}
 .gift:not(.busy):hover .float{scale:1.05}
+/* soft hover bounce: uses `translate`, so it layers on the idle float without a jump.
+   Mouse only, so it can't stick after a tap on phones. */
+@media (hover:hover){
+  .gift:not(.busy):hover .float{animation:float 3.6s ease-in-out infinite,bounce 1.2s ease-in-out infinite}
+}
 .gift:not(.busy):hover .scene{transform:rotateX(-20deg) rotateY(-39deg)}
 
 /* box body */
@@ -186,7 +192,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 }
 
 .burst{
-  top:42%;width:120%;height:120%;opacity:0;transform:translate(-50%,-50%) scale(.2);
+  top:42%;width:min(120%,100vw);height:120%;opacity:0;transform:translate(-50%,-50%) scale(.2);
   background:radial-gradient(closest-side,rgba(255,250,215,.95),rgba(255,200,80,.45) 35%,transparent 75%);
   mix-blend-mode:screen;
 }
@@ -194,7 +200,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 /* ---------- Opening states ---------- */
 .gift.busy{cursor:default}
 .gift.busy .float{animation:none}
-.gift.shake .float{animation:shake .5s ease-in-out}
+.gift.shake .float{animation:shake .4s ease-in-out}
 .gift.open .lid{animation:lidOpen 1.5s cubic-bezier(.3,.7,.25,1) forwards}
 .gift.open .burst{animation:burst 2s ease-out forwards}
 .gift.closing .lid{animation:lidClose .8s cubic-bezier(.5,0,.3,1) forwards}
@@ -231,10 +237,12 @@ h1{
 
 /* ---------- Controls ---------- */
 #controls{
-  position:fixed;z-index:10;display:flex;gap:8px;opacity:.75;transition:opacity .3s;
+  position:fixed;z-index:10;display:flex;gap:8px;opacity:.35;transition:opacity .6s;
   top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
 }
-#controls:hover,#controls:focus-within{opacity:1}
+#controls.awake{opacity:1}
+@media (hover:hover){#controls:hover{opacity:1}}
+#controls:has(:focus-visible){opacity:1}
 #controls button{
   width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px;color:#fff;
   border:1px solid rgba(247,215,116,.55);background:rgba(10,18,42,.65);
@@ -247,6 +255,7 @@ h1{
 
 /* ---------- Animations ---------- */
 @keyframes float{50%{transform:translateY(-9px)}}
+@keyframes bounce{50%{translate:0 -10px}}
 @keyframes shadowFloat{50%{transform:translate(-50%,-50%) scale(.92);opacity:.75}}
 @keyframes pulse{50%{opacity:.65}}
 @keyframes breathe{50%{transform:translateY(-4px)}}
@@ -287,6 +296,7 @@ h1{
 }
 @media (prefers-reduced-motion:reduce){
   .float,.shadow,.glow,.hint,h1,.title-wrap{animation:none}
+  .gift:not(.busy):hover .float{animation:none}
 }
 </style>
 </head>
@@ -403,6 +413,37 @@ h1{
     muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
   });
 
+  /* ----- auto-hiding controls ----- */
+  const controls = $('controls');
+  const IDLE_MS = 4000, NEAR_PX = 130;
+  let idleTimer, touched = false;
+
+  function wakeControls() {
+    controls.classList.add('awake');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => controls.classList.remove('awake'), IDLE_MS);
+  }
+
+  function isNearControls(e) {
+    const r = controls.getBoundingClientRect();
+    const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+    const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+    return Math.hypot(dx, dy) < NEAR_PX;
+  }
+
+  // Mouse coming near wakes them; while awake, any movement keeps them awake
+  addEventListener('pointermove', e => {
+    if (controls.classList.contains('awake') || isNearControls(e)) wakeControls();
+  });
+  // The first tap, click or key press wakes them, and so does any later tap nearby
+  function onInteract(e) {
+    if (!touched || (e.type === 'pointerdown' && isNearControls(e))) wakeControls();
+    touched = true;
+  }
+  addEventListener('pointerdown', onInteract);
+  addEventListener('keydown', onInteract);
+  controls.addEventListener('focusin', wakeControls);
+
   /* ----- opening ----- */
   function clearTimers() {
     timers.forEach(clearTimeout);
@@ -427,7 +468,8 @@ h1{
       gift.classList.remove('shake');
       gift.classList.add('open');
       later(confetti, 200);
-    }, 500);
+      later(riseSparkles, 300);
+    }, 400);   // matches the 0.4s shake
 
     later(() => {
       document.body.classList.add('revealed');
@@ -444,6 +486,7 @@ h1{
     sfx.pause();
     if (!musicLive) bgm.pause();          // closed before the music had begun
     bits.length = 0;
+    sparks = [];
     document.body.classList.remove('revealed');
     message.classList.remove('show');
     gift.classList.remove('open', 'shake');
@@ -470,7 +513,7 @@ h1{
     later(() => {
       if (opened) return;
       gift.classList.add('shake');
-      later(() => gift.classList.remove('shake'), 500);
+      later(() => gift.classList.remove('shake'), 400);
     }, wait);
   }
 
@@ -506,7 +549,7 @@ h1{
   /* ----- snow and confetti ----- */
   const snowC = $('snow'), fxC = $('fx');
   const snowX = snowC.getContext('2d'), fxX = fxC.getContext('2d');
-  let W, H, flakes = [], bits = [], last = performance.now();
+  let W, H, flakes = [], bits = [], sparks = [], last = performance.now();
 
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -540,6 +583,58 @@ h1{
     }
   }
 
+  // Second burst: golden sparkles that drift slowly up out of the box
+  function riseSparkles() {
+    if (reduced) return;
+    sparks = Array.from({ length: 45 }, () => ({
+      delay: Math.random() * 1.4,              // released a few at a time
+      born: false, x: 0, y: 0,
+      vy: -(30 + Math.random() * 55),
+      phase: Math.random() * 6.28,
+      size: 3 + Math.random() * 6,
+      age: 0, life: 1.8 + Math.random() * 1.4
+    }));
+  }
+
+  function drawStar(ctx, r) {
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, r);
+    ctx.quadraticCurveTo(0, 0, -r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -r);
+    ctx.fill();
+  }
+
+  function drawSparks(dt) {
+    if (!sparks.length) return;
+    const box = gift.getBoundingClientRect();   // follows the box as it moves
+    sparks = sparks.filter(p => p.age < p.life);
+    fxX.save();
+    fxX.fillStyle = '#ffe58a';
+    fxX.shadowColor = '#ffb628';
+    fxX.shadowBlur = 12;
+    for (const p of sparks) {
+      if ((p.delay -= dt) > 0) continue;
+      if (!p.born) {
+        p.born = true;
+        p.x = box.left + box.width * (.34 + Math.random() * .32);
+        p.y = box.top + box.height * (.36 + Math.random() * .08);
+      }
+      p.age += dt;
+      p.y += p.vy * dt;
+      p.x += Math.sin(p.phase + p.age * 2.5) * 14 * dt;
+      // fade in and out, with a little twinkle
+      fxX.globalAlpha = Math.max(0, Math.sin(Math.PI * p.age / p.life)) *
+                        (.75 + .25 * Math.sin(p.phase + p.age * 9));
+      fxX.save();
+      fxX.translate(p.x, p.y);
+      drawStar(fxX, p.size);
+      fxX.restore();
+    }
+    fxX.restore();
+  }
+
   function frame(now) {
     const dt = Math.min((now - last) / 1000, .05);
     last = now;
@@ -568,20 +663,14 @@ h1{
       fxX.rotate(b.rot);
       fxX.fillStyle = b.color;
       if (b.star) {
-        const r = b.size;
-        fxX.beginPath();
-        fxX.moveTo(0, -r);
-        fxX.quadraticCurveTo(0, 0, r, 0);
-        fxX.quadraticCurveTo(0, 0, 0, r);
-        fxX.quadraticCurveTo(0, 0, -r, 0);
-        fxX.quadraticCurveTo(0, 0, 0, -r);
-        fxX.fill();
+        drawStar(fxX, b.size);
       } else {
         fxX.scale(1, Math.abs(Math.sin(b.rot * 2)) + .15);
         fxX.fillRect(-b.size / 2, -b.size / 3, b.size, b.size * .66);
       }
       fxX.restore();
     }
+    drawSparks(dt);
     requestAnimationFrame(frame);
   }
 
